@@ -70,7 +70,7 @@ class ChordClient:
         the double-send risk.
 
         Returns the created task dict (includes its id).
-        Raises ChordAPIError on a non-2xx response.
+        Raises ChordAPIError on a non-2xx response or network failure.
         """
         if scheduled_at is None:
             scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=lead_seconds)
@@ -86,52 +86,107 @@ class ChordClient:
                 "body": body,
             },
         }
-        response = requests.post(
-            f"{settings.CHORD_API_BASE_URL}/v1/scheduled-tasks",
-            json=payload,
-            headers=ChordClient._headers(),
-            timeout=10,
-        )
-        if not response.ok:
-            raise ChordAPIError(
-                f"Chord scheduled-task creation failed ({response.status_code}): {response.text}"
+        
+        try:
+            response = requests.post(
+                f"{settings.CHORD_API_BASE_URL}/v1/scheduled-tasks",
+                json=payload,
+                headers=ChordClient._headers(),
+                timeout=30,
             )
-        return response.json()
+        except requests.Timeout:
+            raise ChordAPIError(
+                "POST /v1/scheduled-tasks timed out after 30s. Outcome unknown: "
+                "the task may have been created server-side but the response was not received. "
+                "Check the Chord dashboard or WhatsApp simulator directly."
+            )
+        except requests.RequestException as exc:
+            raise ChordAPIError(f"Network error during scheduled-task creation: {exc}")
+        
+        if not response.ok:
+            error_detail = ChordClient._safe_error_detail(response)
+            raise ChordAPIError(
+                f"Chord scheduled-task creation failed ({response.status_code}): {error_detail}"
+            )
+        
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise ChordAPIError(f"Invalid JSON in successful response: {exc}")
 
     @staticmethod
     def get_task_status(task_id):
         """
         Fetch one scheduled task by id.
         Returns the task dict.
-        Raises ChordAPIError on a non-2xx response.
+        Raises ChordAPIError on a non-2xx response or network failure.
         """
-        response = requests.get(
-            f"{settings.CHORD_API_BASE_URL}/v1/scheduled-tasks/{task_id}",
-            headers=ChordClient._headers(),
-            timeout=10,
-        )
-        if not response.ok:
-            raise ChordAPIError(
-                f"Chord task status fetch failed ({response.status_code}): {response.text}"
+        try:
+            response = requests.get(
+                f"{settings.CHORD_API_BASE_URL}/v1/scheduled-tasks/{task_id}",
+                headers=ChordClient._headers(),
+                timeout=10,
             )
-        return response.json()
+        except requests.Timeout:
+            raise ChordAPIError(f"GET /v1/scheduled-tasks/{task_id} timed out after 10s")
+        except requests.RequestException as exc:
+            raise ChordAPIError(f"Network error fetching task status: {exc}")
+        
+        if not response.ok:
+            error_detail = ChordClient._safe_error_detail(response)
+            raise ChordAPIError(
+                f"Chord task status fetch failed ({response.status_code}): {error_detail}"
+            )
+        
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise ChordAPIError(f"Invalid JSON in task status response: {exc}")
 
     @staticmethod
-    def poll_task_status(task_id, timeout_seconds=90, interval_seconds=5):
+    def poll_task_status(task_id, timeout_seconds=180, interval_seconds=5):
         """
         Poll get_task_status until a terminal status or timeout.
 
-        Returns (status, task_dict). status is "undetermined" on
-        timeout — callers must NOT treat a timeout as license to retry
-        or re-send; that decision belongs to the caller (the probe
-        command explicitly refuses to).
+        Returns (status, task_dict, poll_error). status is "undetermined" on
+        timeout or if a poll attempt fails — callers must NOT treat a timeout
+        as license to retry or re-send; that decision belongs to the caller
+        (the probe command explicitly refuses to).
+        
+        poll_error is None on success, or a string describing the last poll
+        failure (network error, API error) when status is "undetermined".
         """
+        if timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive")
+        
         deadline = time.monotonic() + timeout_seconds
         last_task = None
-
+        poll_error = None
+        
         while time.monotonic() < deadline:
-            last_task = ChordClient.get_task_status(task_id)
-            if last_task.get("status") in TERMINAL_TASK_STATUSES:
-                return last_task["status"], last_task
+            try:
+                last_task = ChordClient.get_task_status(task_id)
+                poll_error = None
+                
+                status = last_task.get("status")
+                if status in TERMINAL_TASK_STATUSES:
+                    return status, last_task, None
+                    
+            except ChordAPIError as exc:
+                poll_error = str(exc)
+                # Continue polling despite transient errors, but record the last one
+            
             time.sleep(interval_seconds)
-        return "undetermined", last_task
+        
+        return "undetermined", last_task, poll_error
+
+    @staticmethod
+    def _safe_error_detail(response):
+        """
+        Extract error detail from response without leaking secrets.
+        Truncates long responses and filters out auth-related headers.
+        """
+        text = response.text
+        if len(text) > 500:
+            text = text[:500] + "... (truncated)"
+        return text

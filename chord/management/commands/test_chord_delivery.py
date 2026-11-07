@@ -13,11 +13,11 @@ chord.services.ChordClient, this command just wires flags to it.
 """
 from decouple import config
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from chord.services import ChordAPIError, ChordClient
 
-DEFAULT_BODY = "Chord delivery probe \u2014 if you see this in the simulator, scheduled-task MESSAGE delivery works."
+DEFAULT_BODY = "Chord delivery probe — if you see this in the simulator, scheduled-task MESSAGE delivery works."
 
 
 class Command(BaseCommand):
@@ -41,48 +41,86 @@ class Command(BaseCommand):
         parser.add_argument(
             "--timeout",
             type=int,
-            default=90,
-            help="Seconds to poll for a terminal task status before giving up (default 90).",
+            default=180,
+            help="Seconds to poll for a terminal task status before giving up (default 180).",
         )
 
     def handle(self, *args, **options):
-        conversation_id = config("CHORD_TEST_CONVERSATION_ID")
+        timeout_seconds = options["timeout"]
+        if timeout_seconds <= 0:
+            raise CommandError("--timeout must be positive")
+        
+        try:
+            conversation_id = config("CHORD_TEST_CONVERSATION_ID")
+        except Exception as exc:
+            raise CommandError(f"CHORD_TEST_CONVERSATION_ID not configured: {exc}")
+        
         body = options["body"]
 
         if not options["send"]:
             self.stdout.write(self.style.WARNING("PREVIEW only (pass --send to actually submit)"))
-            self.stdout.write(f"  workspace_id:     {settings.CHORD_WORKSPACE_ID}")
-            self.stdout.write(f"  teammate_id:      {settings.CHORD_TEAMMATE_ID}")
-            self.stdout.write(f"  conversation_id:  {conversation_id}  (test-only, from CHORD_TEST_CONVERSATION_ID)")
-            self.stdout.write(f"  body:             {body}")
-            self.stdout.write("  task_type:        MESSAGE")
-            self.stdout.write("  platform:         WHATSAPP")
-            self.stdout.write("  scheduled_at:     now + 60s")
+            try:
+                self.stdout.write(f"  workspace_id:     {settings.CHORD_WORKSPACE_ID}")
+                self.stdout.write(f"  teammate_id:      {settings.CHORD_TEAMMATE_ID}")
+                self.stdout.write(f"  conversation_id:  {conversation_id}  (test-only, from CHORD_TEST_CONVERSATION_ID)")
+                self.stdout.write(f"  body:             {body}")
+                self.stdout.write("  task_type:        MESSAGE")
+                self.stdout.write("  platform:         WHATSAPP")
+                self.stdout.write("  scheduled_at:     now + 60s")
+            except Exception as exc:
+                self.stdout.write(self.style.WARNING(
+                    f"Preview incomplete (missing settings): {exc}"
+                ))
             return
 
         try:
             task = ChordClient.create_whatsapp_message_task(conversation_id=conversation_id, body=body)
         except ChordAPIError as exc:
-            self.stderr.write(self.style.ERROR(f"Submission failed: {exc}"))
-            return
+            error_msg = str(exc)
+            if "Outcome unknown" in error_msg:
+                self.stderr.write(self.style.WARNING(f"Submission outcome unknown: {exc}"))
+                self.stderr.write("The POST request timed out. The task may or may not have been created.")
+                self.stderr.write("Check the Chord dashboard or WhatsApp simulator directly.")
+                raise CommandError("Cannot proceed without task_id")
+            else:
+                self.stderr.write(self.style.ERROR(f"Submission failed: {exc}"))
+                raise CommandError("Chord API returned an error")
 
         task_id = task.get("id")
         if not task_id:
             self.stderr.write(self.style.ERROR(f"No task id in response: {task}"))
-            return
+            raise CommandError("Task created but no id returned")
 
         self.stdout.write(self.style.SUCCESS(f"Task created: {task_id}"))
-        self.stdout.write("Submitted exactly once. Polling for status (will NOT re-send on timeout)...")
+        self.stdout.write(
+            f"Submitted at most once. Polling for up to {timeout_seconds}s "
+            "(server may retry internally per its own policy)..."
+        )
 
-        status, last_task = ChordClient.poll_task_status(task_id, timeout_seconds=options["timeout"])
+        status, last_task, poll_error = ChordClient.poll_task_status(
+            task_id, timeout_seconds=timeout_seconds
+        )
 
         if status == "undetermined":
             self.stdout.write(self.style.WARNING(
-                f"Polling timed out after {options['timeout']}s \u2014 status undetermined. "
-                "No second send was made. Check the WhatsApp simulator directly for actual receipt."
+                f"Polling timed out or encountered errors after {timeout_seconds}s — status undetermined."
             ))
+            if poll_error:
+                self.stdout.write(f"Last poll error: {poll_error}")
+            self.stdout.write(
+                f"Task ID for manual reconciliation: {task_id}\n"
+                "Check the WhatsApp simulator directly for actual receipt."
+            )
+        elif status in ("FAILED", "CANCELLED"):
+            self.stdout.write(self.style.ERROR(f"Terminal status: {status}"))
+            if last_task and last_task.get("last_error"):
+                error_detail = str(last_task["last_error"])[:500]
+                self.stdout.write(f"Chord reported error: {error_detail}")
+            self.stdout.write(f"Task ID: {task_id}")
+            raise CommandError(f"Task reached terminal failure state: {status}")
         else:
-            self.stdout.write(f"Final polled status: {status}")
+            self.stdout.write(self.style.SUCCESS(f"Terminal status: {status}"))
             self.stdout.write(self.style.WARNING(
-                "Poll status is not the ground truth \u2014 confirm real receipt in the WhatsApp simulator."
+                "Polled status is not ground truth — confirm real receipt in the WhatsApp simulator."
             ))
+            self.stdout.write(f"Task ID: {task_id}")
