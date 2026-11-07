@@ -150,14 +150,14 @@ with patch('requests.get') as mock_get:
     mock_response.ok = True
     mock_response.json.return_value = {
         "id": "task_abc123",
-        "status": "DELIVERED",
+        "status": "COMPLETED",
         "last_error": None
     }
     mock_get.return_value = mock_response
     
     try:
         status, task, error = ChordClient.poll_task_status("task_abc123", timeout_seconds=5, interval_seconds=1)
-        if status == "DELIVERED" and error is None:
+        if status == "COMPLETED" and error is None:
             print(f"✓ PASS: Terminal status detected")
             print(f"  Status: {status}")
             print(f"  Task ID: {task['id']}")

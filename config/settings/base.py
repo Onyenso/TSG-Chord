@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+from decouple import config
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -37,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    "chord",
 ]
 
 MIDDLEWARE = [
@@ -125,3 +128,15 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+# Chord
+# Deployment-wide. conversation ids are not settings; callers supply those.
+
+CHORD_API_BASE_URL = config(
+    "CHORD_API_BASE_URL",
+    default="https://api.chordhq.xyz",
+).rstrip("/")
+CHORD_API_KEY = config("CHORD_API_KEY")
+CHORD_WORKSPACE_ID = config("CHORD_WORKSPACE_ID")
+CHORD_TEAMMATE_ID = config("CHORD_TEAMMATE_ID")

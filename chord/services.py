@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 from django.conf import settings
 
-TERMINAL_TASK_STATUSES = {"SENT", "DELIVERED", "FAILED", "CANCELLED"}
+TERMINAL_TASK_STATUSES = {"COMPLETED", "FAILED", "CANCELLED"}
 
 
 class ChordAPIError(Exception):
