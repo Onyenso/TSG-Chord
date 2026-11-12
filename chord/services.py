@@ -29,10 +29,25 @@ import requests
 from django.conf import settings
 
 TERMINAL_TASK_STATUSES = {"COMPLETED", "FAILED", "CANCELLED"}
+MESSAGE_PLATFORMS = ("WHATSAPP", "DIRECT_LINE")
 
 
 class ChordAPIError(Exception):
     """Raised for any non-2xx response from the Chord API."""
+
+
+def _require_non_blank(name, value):
+    """
+    Return `value` stripped, or raise ChordAPIError if it is missing,
+    empty or whitespace-only. Runs BEFORE any network call so a blank
+    env var (defined but empty) can never reach Chord as a task payload.
+    """
+    if value is None or not str(value).strip():
+        raise ChordAPIError(
+            f"{name} is missing or blank; refusing to call Chord. "
+            "Set it to a real value before sending."
+        )
+    return str(value).strip()
 
 
 class ChordClient:
@@ -54,10 +69,10 @@ class ChordClient:
         }
 
     @staticmethod
-    def create_whatsapp_message_task(conversation_id, body, lead_seconds=60, scheduled_at=None):
+    def create_whatsapp_message_task(conversation_id, body, lead_seconds=60, scheduled_at=None, platform="WHATSAPP"):
         """
-        Schedule a one-off WhatsApp MESSAGE task delivering `body` into
-        `conversation_id`.
+        Schedule a one-off MESSAGE task delivering `body` into
+        `conversation_id` on `platform` (WHATSAPP by default, or DIRECT_LINE).
 
         conversation_id is always caller-supplied: the main app passes
         the conversation_id tied to a specific customer's Watch; the
@@ -70,18 +85,34 @@ class ChordClient:
         the double-send risk.
 
         Returns the created task dict (includes its id).
-        Raises ChordAPIError on a non-2xx response or network failure.
+        Raises ChordAPIError before any request when platform is not
+        WHATSAPP or DIRECT_LINE, or when a required value is blank.
+        Also raises ChordAPIError on a non-2xx response or network failure.
         """
+        # Validate everything required before any side effect. Chord
+        # accepted a blank conversation_id at create time and only failed
+        # (and retried) at execution, so we must catch it locally.
+        conversation_id = _require_non_blank("conversation_id", conversation_id)
+        body = _require_non_blank("body", body)
+        workspace_id = _require_non_blank("CHORD_WORKSPACE_ID", settings.CHORD_WORKSPACE_ID)
+        teammate_id = _require_non_blank("CHORD_TEAMMATE_ID", settings.CHORD_TEAMMATE_ID)
+        _require_non_blank("CHORD_API_KEY", settings.CHORD_API_KEY)
+        
+        if platform not in MESSAGE_PLATFORMS:
+            raise ChordAPIError(
+                f"platform must be one of {', '.join(MESSAGE_PLATFORMS)}; got {platform!r}."
+            )
+
         if scheduled_at is None:
             scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=lead_seconds)
 
         payload = {
-            "workspace_id": settings.CHORD_WORKSPACE_ID,
-            "teammate_id": settings.CHORD_TEAMMATE_ID,
+            "workspace_id": workspace_id,
+            "teammate_id": teammate_id,
             "task_type": "MESSAGE",
             "scheduled_at": scheduled_at.isoformat(),
             "payload": {
-                "platform": "WHATSAPP",
+                "platform": platform,
                 "conversation_id": conversation_id,
                 "body": body,
             },

@@ -15,7 +15,7 @@ from decouple import config
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from chord.services import ChordAPIError, ChordClient
+from chord.services import MESSAGE_PLATFORMS, ChordAPIError, ChordClient
 
 DEFAULT_BODY = "Chord delivery probe — if you see this in the simulator, scheduled-task MESSAGE delivery works."
 
@@ -44,6 +44,12 @@ class Command(BaseCommand):
             default=180,
             help="Seconds to poll for a terminal task status before giving up (default 180).",
         )
+        parser.add_argument(
+            "--platform",
+            default="WHATSAPP",
+            choices=MESSAGE_PLATFORMS,
+            help="Delivery platform. WHATSAPP (default) or DIRECT_LINE.",
+        )
 
     def handle(self, *args, **options):
         timeout_seconds = options["timeout"]
@@ -54,8 +60,13 @@ class Command(BaseCommand):
             conversation_id = config("CHORD_TEST_CONVERSATION_ID")
         except Exception as exc:
             raise CommandError(f"CHORD_TEST_CONVERSATION_ID not configured: {exc}")
+        if not conversation_id.strip():
+            # Defined-but-blank env var: fail before preview or POST.
+            raise CommandError("CHORD_TEST_CONVERSATION_ID is set but blank; refusing to continue.")
+        conversation_id = conversation_id.strip()
         
         body = options["body"]
+        platform = options["platform"]
 
         if not options["send"]:
             self.stdout.write(self.style.WARNING("PREVIEW only (pass --send to actually submit)"))
@@ -65,7 +76,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"  conversation_id:  {conversation_id}  (test-only, from CHORD_TEST_CONVERSATION_ID)")
                 self.stdout.write(f"  body:             {body}")
                 self.stdout.write("  task_type:        MESSAGE")
-                self.stdout.write("  platform:         WHATSAPP")
+                self.stdout.write(f"  platform:         {platform}")
                 self.stdout.write("  scheduled_at:     now + 60s")
             except Exception as exc:
                 self.stdout.write(self.style.WARNING(
@@ -74,7 +85,11 @@ class Command(BaseCommand):
             return
 
         try:
-            task = ChordClient.create_whatsapp_message_task(conversation_id=conversation_id, body=body)
+            task = ChordClient.create_whatsapp_message_task(
+                conversation_id=conversation_id,
+                body=body,
+                platform=platform,
+            )
         except ChordAPIError as exc:
             error_msg = str(exc)
             if "Outcome unknown" in error_msg:
@@ -89,16 +104,19 @@ class Command(BaseCommand):
         task_id = task.get("id")
         if not task_id:
             self.stderr.write(self.style.ERROR(f"No task id in response: {task}"))
-            raise CommandError("Task created but no id returned")
+            raise CommandError(
+                "Response missing task id; cannot confirm or poll the task."
+            )
 
         self.stdout.write(self.style.SUCCESS(f"Task created: {task_id}"))
         self.stdout.write(
-            f"Submitted at most once. Polling for up to {timeout_seconds}s "
-            "(server may retry internally per its own policy)..."
+            f"Task submitted. Polling for up to {timeout_seconds}s "
+            "(Chord may retry failed delivery attempts)..."
         )
 
         status, last_task, poll_error = ChordClient.poll_task_status(
-            task_id, timeout_seconds=timeout_seconds
+            task_id,
+            timeout_seconds=timeout_seconds
         )
 
         if status == "undetermined":
