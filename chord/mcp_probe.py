@@ -1,6 +1,4 @@
 """
-chord/mcp_probe.py
-
 The identity probe. Kept in the repo as evidence for the README, but it is
 not mounted: config/asgi.py serves chord/mcp_server.py instead, so this
 tool can't be called in the running app.
