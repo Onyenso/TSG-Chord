@@ -52,7 +52,11 @@ docker compose exec web python manage.py createsuperuser
 
 ## Tests
 
-> TODO (Uchenna): add the test command once the tests are in.
+Compose has to be up. The tests force the console email backend, so they send nothing even when `.env` is set to Brevo.
+
+```sh
+docker compose exec web python manage.py test
+```
 
 ## Probes (evidence for the field notes)
 
