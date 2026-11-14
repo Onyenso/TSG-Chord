@@ -1,10 +1,9 @@
 """
-WSGI config for tsg_chord project.
+WSGI entry point, kept from the Django project template.
 
-It exposes the WSGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/6.1/howto/deployment/wsgi/
+The project is meant to run under ASGI (config/asgi.py), because the MCP
+endpoint Chord calls only exists in the ASGI app. Served through this
+file, Django's pages (admin, cancel links) would work but /mcp would not.
 """
 
 import os

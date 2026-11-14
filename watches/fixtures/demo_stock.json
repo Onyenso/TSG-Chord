@@ -1,0 +1,512 @@
+[
+  {
+    "model": "watches.stockitem",
+    "pk": 1,
+    "fields": {
+      "category": "laptop",
+      "brand": "Apple",
+      "model_name": "MacBook Pro 14 M3 Pro",
+      "cpu": "10-core M3 Pro",
+      "ram_gb": 24,
+      "storage_gb": 1000,
+      "price": "1700000.00",
+      "quantity": 5,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 2,
+    "fields": {
+      "category": "laptop",
+      "brand": "Apple",
+      "model_name": "MacBook Pro 16 M4 Max",
+      "cpu": "12-core M4 Max",
+      "ram_gb": 36,
+      "storage_gb": 512,
+      "price": "2300000.00",
+      "quantity": 3,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 3,
+    "fields": {
+      "category": "laptop",
+      "brand": "Lenovo",
+      "model_name": "ThinkPad",
+      "cpu": "",
+      "ram_gb": 8,
+      "storage_gb": 512,
+      "price": "680000.00",
+      "quantity": 4,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 4,
+    "fields": {
+      "category": "laptop",
+      "brand": "Lenovo",
+      "model_name": "ThinkPad Pro",
+      "cpu": "",
+      "ram_gb": 10,
+      "storage_gb": 512,
+      "price": "700000.00",
+      "quantity": 2,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 5,
+    "fields": {
+      "category": "laptop",
+      "brand": "Lenovo",
+      "model_name": "ThinkPad",
+      "cpu": "",
+      "ram_gb": 12,
+      "storage_gb": 1000,
+      "price": "700000.00",
+      "quantity": 2,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 6,
+    "fields": {
+      "category": "laptop",
+      "brand": "Apple",
+      "model_name": "MacBook Air 13 M2",
+      "cpu": "8-core M2",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "price": "1050000.00",
+      "quantity": 6,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 7,
+    "fields": {
+      "category": "laptop",
+      "brand": "Apple",
+      "model_name": "MacBook Air 15 M3",
+      "cpu": "8-core M3",
+      "ram_gb": 16,
+      "storage_gb": 512,
+      "price": "1550000.00",
+      "quantity": 0,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 8,
+    "fields": {
+      "category": "laptop",
+      "brand": "Lenovo",
+      "model_name": "IdeaPad Slim 3",
+      "cpu": "Intel Core i5-1235U",
+      "ram_gb": 8,
+      "storage_gb": 512,
+      "price": "520000.00",
+      "quantity": 7,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 9,
+    "fields": {
+      "category": "laptop",
+      "brand": "Lenovo",
+      "model_name": "Legion 5",
+      "cpu": "AMD Ryzen 7 7840HS",
+      "ram_gb": 16,
+      "storage_gb": 1000,
+      "price": "1400000.00",
+      "quantity": 1,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 10,
+    "fields": {
+      "category": "laptop",
+      "brand": "Dell",
+      "model_name": "Latitude 5440",
+      "cpu": "Intel Core i5-1345U",
+      "ram_gb": 16,
+      "storage_gb": 512,
+      "price": "780000.00",
+      "quantity": 4,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 11,
+    "fields": {
+      "category": "laptop",
+      "brand": "Dell",
+      "model_name": "XPS 13",
+      "cpu": "Intel Core Ultra 7 155H",
+      "ram_gb": 16,
+      "storage_gb": 1000,
+      "price": "1650000.00",
+      "quantity": 2,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 12,
+    "fields": {
+      "category": "laptop",
+      "brand": "Dell",
+      "model_name": "Inspiron 15",
+      "cpu": "Intel Core i3-1215U",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "price": "430000.00",
+      "quantity": 0,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 13,
+    "fields": {
+      "category": "laptop",
+      "brand": "HP",
+      "model_name": "EliteBook 840 G9",
+      "cpu": "Intel Core i7-1255U",
+      "ram_gb": 16,
+      "storage_gb": 512,
+      "price": "890000.00",
+      "quantity": 3,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 14,
+    "fields": {
+      "category": "laptop",
+      "brand": "HP",
+      "model_name": "Pavilion 15",
+      "cpu": "AMD Ryzen 5 7530U",
+      "ram_gb": 8,
+      "storage_gb": 512,
+      "price": "560000.00",
+      "quantity": 5,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 15,
+    "fields": {
+      "category": "laptop",
+      "brand": "HP",
+      "model_name": "Victus 16",
+      "cpu": "Intel Core i7-13700H",
+      "ram_gb": 32,
+      "storage_gb": 1000,
+      "price": "1250000.00",
+      "quantity": 2,
+      "is_active": false,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 16,
+    "fields": {
+      "category": "laptop",
+      "brand": "ASUS",
+      "model_name": "Zenbook 14 OLED",
+      "cpu": "Intel Core Ultra 5 125H",
+      "ram_gb": 16,
+      "storage_gb": 512,
+      "price": "990000.00",
+      "quantity": 3,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 17,
+    "fields": {
+      "category": "laptop",
+      "brand": "ASUS",
+      "model_name": "ROG Strix G16",
+      "cpu": "Intel Core i9-14900HX",
+      "ram_gb": 32,
+      "storage_gb": 1000,
+      "price": "2100000.00",
+      "quantity": 1,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 18,
+    "fields": {
+      "category": "phone",
+      "brand": "Apple",
+      "model_name": "iPhone 15",
+      "cpu": "A16 Bionic",
+      "ram_gb": 6,
+      "storage_gb": 128,
+      "price": "1150000.00",
+      "quantity": 8,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 19,
+    "fields": {
+      "category": "phone",
+      "brand": "Apple",
+      "model_name": "iPhone 16 Pro",
+      "cpu": "A18 Pro",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "price": "1950000.00",
+      "quantity": 2,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 20,
+    "fields": {
+      "category": "phone",
+      "brand": "Apple",
+      "model_name": "iPhone 13",
+      "cpu": "A15 Bionic",
+      "ram_gb": 4,
+      "storage_gb": 128,
+      "price": "720000.00",
+      "quantity": 0,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 21,
+    "fields": {
+      "category": "phone",
+      "brand": "Samsung",
+      "model_name": "Galaxy S24",
+      "cpu": "Exynos 2400",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "price": "1300000.00",
+      "quantity": 4,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 22,
+    "fields": {
+      "category": "phone",
+      "brand": "Samsung",
+      "model_name": "Galaxy A55",
+      "cpu": "Exynos 1480",
+      "ram_gb": 8,
+      "storage_gb": 128,
+      "price": "480000.00",
+      "quantity": 9,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 23,
+    "fields": {
+      "category": "phone",
+      "brand": "Samsung",
+      "model_name": "Galaxy Z Flip6",
+      "cpu": "Snapdragon 8 Gen 3",
+      "ram_gb": 12,
+      "storage_gb": 256,
+      "price": "1600000.00",
+      "quantity": 1,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 24,
+    "fields": {
+      "category": "phone",
+      "brand": "Google",
+      "model_name": "Pixel 8a",
+      "cpu": "Google Tensor G3",
+      "ram_gb": 8,
+      "storage_gb": 128,
+      "price": "650000.00",
+      "quantity": 3,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 25,
+    "fields": {
+      "category": "phone",
+      "brand": "Tecno",
+      "model_name": "Camon 30 Pro",
+      "cpu": "MediaTek Dimensity 8200",
+      "ram_gb": 12,
+      "storage_gb": 512,
+      "price": "420000.00",
+      "quantity": 10,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 26,
+    "fields": {
+      "category": "phone",
+      "brand": "Tecno",
+      "model_name": "Spark 20 Pro",
+      "cpu": "MediaTek Helio G99",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "price": "215000.00",
+      "quantity": 12,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 27,
+    "fields": {
+      "category": "phone",
+      "brand": "Infinix",
+      "model_name": "Note 40 Pro",
+      "cpu": "MediaTek Helio G99 Ultimate",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "price": "330000.00",
+      "quantity": 6,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 28,
+    "fields": {
+      "category": "phone",
+      "brand": "Infinix",
+      "model_name": "Hot 40i",
+      "cpu": "Unisoc T606",
+      "ram_gb": 4,
+      "storage_gb": 128,
+      "price": "145000.00",
+      "quantity": 0,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 29,
+    "fields": {
+      "category": "phone",
+      "brand": "Xiaomi",
+      "model_name": "Redmi Note 13 Pro",
+      "cpu": "Snapdragon 7s Gen 2",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "price": "410000.00",
+      "quantity": 5,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  },
+  {
+    "model": "watches.stockitem",
+    "pk": 30,
+    "fields": {
+      "category": "phone",
+      "brand": "Xiaomi",
+      "model_name": "14T",
+      "cpu": "MediaTek Dimensity 8300-Ultra",
+      "ram_gb": 12,
+      "storage_gb": 512,
+      "price": "880000.00",
+      "quantity": 2,
+      "is_active": true,
+      "created_at": "2026-11-14T09:00:00Z",
+      "updated_at": "2026-11-14T09:00:00Z"
+    }
+  }
+]

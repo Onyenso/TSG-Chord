@@ -1,15 +1,31 @@
 """
 chord/management/commands/test_chord_delivery.py
 
-One-off probe: can Chord's /v1/scheduled-tasks MESSAGE+WHATSAPP path
-actually deliver into TSG's WhatsApp simulator? Targets a single fixed
-test conversation (CHORD_TEST_CONVERSATION_ID) — this is the ONLY place
-in the project a conversation id is allowed to come from env/settings.
-The main app must never do this; per-watch delivery derives the
-conversation id from the customer's own record, not a setting.
+A one-off probe that answers one question: does a message scheduled
+through Chord's /v1/scheduled-tasks API (task_type MESSAGE) actually reach
+TSG's WhatsApp simulator?
 
-Stays thin per project convention: all Chord API logic lives in
-chord.services.ChordClient, this command just wires flags to it.
+We ran it with --platform WHATSAPP and --platform DIRECT_LINE. WHATSAPP
+ended FAILED (no WhatsApp connector in the workspace). DIRECT_LINE ended
+COMPLETED and the message appears in the thread's turns, but it never
+showed in the simulator. TSG confirmed scheduled messages can't reach the
+simulator, which is why customer alerts go out by email instead. The
+README section on this probe has the task ids and the full write-up.
+
+The probe targets one fixed test conversation, read from the
+CHORD_TEST_CONVERSATION_ID env var. This is the only place in the
+project that reads a conversation id from the environment. A real
+per-customer delivery would need each customer's own conversation id,
+which a single setting can't hold.
+
+Like the other management commands, this one stays thin: every Chord API
+call lives in chord.services.ChordClient, and this file only turns
+command-line flags into calls on it and prints the results.
+
+Usage:
+    python manage.py test_chord_delivery                  # preview only
+    python manage.py test_chord_delivery --send           # really send
+    python manage.py test_chord_delivery --send --platform DIRECT_LINE
 """
 from decouple import config
 from django.conf import settings
@@ -17,6 +33,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from chord.services import MESSAGE_PLATFORMS, ChordAPIError, ChordClient
 
+# Written so that anyone who sees it in the simulator knows what it is.
 DEFAULT_BODY = "Chord delivery probe — if you see this in the simulator, scheduled-task MESSAGE delivery works."
 
 
@@ -52,22 +69,31 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        # Every check below runs before anything is sent, so a bad flag or a
+        # missing setting fails the command without creating a Chord task.
         timeout_seconds = options["timeout"]
         if timeout_seconds <= 0:
             raise CommandError("--timeout must be positive")
         
+        # Read straight from the environment with decouple instead of from
+        # Django settings, so the project's settings never carry a
+        # conversation id.
         try:
             conversation_id = config("CHORD_TEST_CONVERSATION_ID")
         except Exception as exc:
             raise CommandError(f"CHORD_TEST_CONVERSATION_ID not configured: {exc}")
         if not conversation_id.strip():
-            # Defined-but-blank env var: fail before preview or POST.
+            # The variable exists in .env but is empty. Stop before the
+            # preview or the POST, since a blank id is exactly what Chord
+            # accepts at creation and then fails on later.
             raise CommandError("CHORD_TEST_CONVERSATION_ID is set but blank; refusing to continue.")
         conversation_id = conversation_id.strip()
         
         body = options["body"]
         platform = options["platform"]
 
+        # Without --send we only print what would be sent. Sending is opt-in
+        # because every real run creates a task in the Chord workspace.
         if not options["send"]:
             self.stdout.write(self.style.WARNING("PREVIEW only (pass --send to actually submit)"))
             try:
@@ -92,6 +118,9 @@ class Command(BaseCommand):
             )
         except ChordAPIError as exc:
             error_msg = str(exc)
+            # "Outcome unknown" is the message ChordClient uses when the POST
+            # timed out. The task may exist on Chord's side, so we stop here
+            # rather than resend and risk delivering the message twice.
             if "Outcome unknown" in error_msg:
                 self.stderr.write(self.style.WARNING(f"Submission outcome unknown: {exc}"))
                 self.stderr.write("The POST request timed out. The task may or may not have been created.")
@@ -114,6 +143,9 @@ class Command(BaseCommand):
             "(Chord may retry failed delivery attempts)..."
         )
 
+        # Chord retries a failed delivery on its own, so the task can sit in
+        # a non-terminal status for a while. We poll until it settles or the
+        # timeout runs out.
         status, last_task, poll_error = ChordClient.poll_task_status(
             task_id,
             timeout_seconds=timeout_seconds
@@ -137,6 +169,9 @@ class Command(BaseCommand):
             self.stdout.write(f"Task ID: {task_id}")
             raise CommandError(f"Task reached terminal failure state: {status}")
         else:
+            # COMPLETED only means Chord ran the task. The DIRECT_LINE run
+            # showed that a COMPLETED message can still be missing from the
+            # simulator, so the output says to check the simulator itself.
             self.stdout.write(self.style.SUCCESS(f"Terminal status: {status}"))
             self.stdout.write(self.style.WARNING(
                 "Polled status is not ground truth — confirm real receipt in the WhatsApp simulator."

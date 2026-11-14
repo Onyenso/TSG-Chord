@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Slot (demo) – Cancel watch</title></head>
+
+<body style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:48px auto;padding:0 16px;color:#18181b;">
+  <h2>Slot (demo)</h2>
+  {% if state == "confirm" %}
+    <p>Cancel your device watch <strong>{{ watch.code }}</strong> ({{ watch.criteria_display }})?</p>
+    <form method="post"><button type="submit" style="padding:10px 18px;">Cancel watch</button></form>
+  {% elif state == "cancelled" %}
+    <p>Watch <strong>{{ watch.code }}</strong> is cancelled. You won't get any more alerts for it.</p>
+  {% elif state == "inactive" %}
+    <p>Watch <strong>{{ watch.code }}</strong> is already {{ watch.get_status_display|lower }}.</p>
+  {% else %}
+    <p>This cancel link isn't valid.</p>
+  {% endif %}
+  <p style="font-size:12px;color:#71717a;">Unaffiliated demo. Stock and prices are invented.</p>
+</body>
+</html>

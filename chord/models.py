@@ -3,10 +3,15 @@ from django.db import models
 
 class ProbeLog(models.Model):
     """
-    Diagnostic only - captures what Chord sends on an MCP tool call so we
-    can tell whether any value (headers or metadata) stays stable within
-    one conversation and differs across conversations. Delete this model
-    once the real identity mechanism is confirmed one way or the other.
+    One call to the identity probe tool in chord/mcp_probe.py: the request
+    headers and MCP metadata Chord sent with it. We used these rows to see
+    whether any value stayed the same within one conversation and changed
+    between conversations, which would have let us identify the customer.
+    None did, so the tools identify a watch by its code plus email instead.
+
+    The probe is no longer mounted, so nothing writes to this table now. The
+    model is kept so the recorded rows stay available as evidence for the
+    README.
     """
     created_at = models.DateTimeField(auto_now_add=True)
     headers = models.JSONField(default=dict)

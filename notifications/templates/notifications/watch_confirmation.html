@@ -1,0 +1,12 @@
+{% extends "notifications/base_email.html" %}
+{% block content %}
+<p>Hello,</p>
+<p>Your device watch is set. We'll email you when a device matching it is in stock at or below your price.</p>
+<p>
+  <strong>Looking for:</strong> {{ criteria }}<br>
+  <strong>Max price:</strong> {{ max_price }}<br>
+  <strong>Watch ends:</strong> {{ expires_on }}
+</p>
+<p>Your watch code is <strong>{{ watch_code }}</strong>. Keep it: you'll need it with this email address to check or cancel the watch in chat.</p>
+<p><a href="{{ cancel_url }}" style="color:#2563eb;">Cancel this watch</a></p>
+{% endblock %}

@@ -1,26 +1,37 @@
 """
 chord/services.py
 
-Thin client for the Chord HTTP API (api.chordhq.xyz).
+A small client for Chord's HTTP API (api.chordhq.xyz). It is used by one
+thing only: the test_chord_delivery management command
+(chord/management/commands/test_chord_delivery.py).
 
-Design intent: this is reusable from the main app (per-watch delivery,
-one conversation_id per customer) AND from the test_chord_delivery probe
-(one hardcoded test conversation_id). It has NO notion of "the"
-customer or "the" conversation — conversation_id is always supplied by
-the caller.
+Why it exists: the original plan was to send customer alerts back into the
+WhatsApp chat using Chord's scheduled MESSAGE tasks. Before building on
+that, we wrote this client and the probe command to check whether a
+scheduled message actually reaches TSG's WhatsApp simulator. We ran it on
+both platforms Chord offers for MESSAGE tasks:
 
-workspace_id / teammate_id / api key / base URL are read from Django
-settings (loaded from env in config.settings.base) because they're
-static per deployment (one workspace, one teammate, regardless of how
-many customers). conversation_id is NOT — that varies per customer and
-must come from the caller (a Watch's customer record in the main app,
-or the probe's single test destination).
+  - WHATSAPP: task task_6e5c2280409c4004bc336bf4d893ffcd ended FAILED,
+    because the workspace has no WhatsApp connector to deliver through.
+  - DIRECT_LINE: task task_a6afde1ae0a54d52b226f8445685b559 ended
+    COMPLETED and the message shows up in the thread's turns, but it never
+    appeared in the simulator the customer is looking at.
 
-NOTE: scheduled-task field names below (task_type, payload.platform,
-payload.conversation_id, payload.body) are per the Chord docs reviewed
-so far and have NOT been exercised against a live workspace yet
-(no credentials). Treat the exact payload shape as provisional until
-the first --send run against the simulator confirms it.
+TSG (Emmanuel) confirmed that scheduled messages can't reach the
+simulator. So customer alerts are sent by email through Brevo instead
+(see the notifications app), and ChordClient is deliberately not wired
+into the watch flow. There is no feature flag that switches it back on:
+nothing in watches/ or notifications/ imports this module. The README
+section on the Chord delivery probe (test_chord_delivery) has the full
+write-up.
+
+The API key, base URL, workspace id and teammate id are read from Django
+settings because they are the same for the whole deployment. The
+conversation id is not a setting: the caller passes it in, because a
+real delivery would go to a different conversation per customer. The
+probe command is the one place that reads a conversation id from the
+environment (CHORD_TEST_CONVERSATION_ID), since it only ever targets a
+single test conversation.
 """
 import time
 from datetime import datetime, timedelta, timezone
@@ -28,7 +39,10 @@ from datetime import datetime, timedelta, timezone
 import requests
 from django.conf import settings
 
+# Once a scheduled task reaches one of these statuses Chord will not change
+# it again, so polling can stop.
 TERMINAL_TASK_STATUSES = {"COMPLETED", "FAILED", "CANCELLED"}
+# The two platforms Chord accepts for a MESSAGE task. We probed both.
 MESSAGE_PLATFORMS = ("WHATSAPP", "DIRECT_LINE")
 
 
@@ -38,9 +52,12 @@ class ChordAPIError(Exception):
 
 def _require_non_blank(name, value):
     """
-    Return `value` stripped, or raise ChordAPIError if it is missing,
-    empty or whitespace-only. Runs BEFORE any network call so a blank
-    env var (defined but empty) can never reach Chord as a task payload.
+    Returns `value` stripped, or raises ChordAPIError if it is missing,
+    empty or only whitespace. This runs before any network call so that a
+    blank env var (defined in .env but left empty) can never reach Chord
+    inside a task payload. The CHORD_* settings default to "" so the app
+    can boot without them, which makes this check the thing that stops a
+    half-configured probe from calling Chord.
     """
     if value is None or not str(value).strip():
         raise ChordAPIError(
@@ -52,17 +69,23 @@ def _require_non_blank(name, value):
 
 class ChordClient:
     """
-    Minimal client for the parts of the Chord API this project uses:
-    creating one-off scheduled MESSAGE tasks and polling their status.
+    The parts of the Chord API the delivery probe needs: creating a one-off
+    scheduled MESSAGE task and polling it until it finishes.
 
-    Credentials and workspace ids come from Django settings on each call
+    Credentials and ids are read from Django settings on every call
     (CHORD_API_KEY, CHORD_API_BASE_URL, CHORD_WORKSPACE_ID,
-    CHORD_TEAMMATE_ID). Call as ChordClient.method(...).
+    CHORD_TEAMMATE_ID) rather than stored on an instance, so there is no
+    client object to construct. Methods are static and called as
+    ChordClient.method(...), which makes it obvious at each call site where
+    the code lives.
     """
 
     @staticmethod
     def _headers():
-        """Auth headers for a Chord request. Reads CHORD_API_KEY from settings."""
+        """
+        Headers for every Chord request. Chord authenticates API calls with
+        the workspace API key sent as a Bearer token.
+        """
         return {
             "Authorization": f"Bearer {settings.CHORD_API_KEY}",
             "Content-Type": "application/json",
@@ -71,27 +94,31 @@ class ChordClient:
     @staticmethod
     def create_whatsapp_message_task(conversation_id, body, lead_seconds=60, scheduled_at=None, platform="WHATSAPP"):
         """
-        Schedule a one-off MESSAGE task delivering `body` into
+        Schedules a one-off MESSAGE task that delivers `body` into
         `conversation_id` on `platform` (WHATSAPP by default, or DIRECT_LINE).
 
-        conversation_id is always caller-supplied: the main app passes
-        the conversation_id tied to a specific customer's Watch; the
-        probe passes its single fixed test conversation id. This method
-        never reads a conversation id from settings.
+        The conversation id always comes from the caller. Today the only
+        caller is the test_chord_delivery probe, which passes its single
+        test conversation id. This method never reads a conversation id
+        from settings, because a conversation belongs to one customer and
+        is not a deployment-wide value.
 
-        Chord requires scheduled_at to be in the future, so this
-        defaults to `lead_seconds` from now (60s) rather than run-now,
-        to avoid calling /scheduled-tasks/{id}/run, which in turn avoids
-        the double-send risk.
+        Chord requires scheduled_at to be in the future. So instead of
+        creating the task and then forcing it with
+        /scheduled-tasks/{id}/run, we schedule it `lead_seconds` from now
+        (60 seconds by default) and let Chord run it on its own. Using the
+        run endpoint as well would risk the same message being sent twice:
+        once by the forced run and once at the scheduled time.
 
         Returns the created task dict (includes its id).
         Raises ChordAPIError before any request when platform is not
         WHATSAPP or DIRECT_LINE, or when a required value is blank.
         Also raises ChordAPIError on a non-2xx response or network failure.
         """
-        # Validate everything required before any side effect. Chord
-        # accepted a blank conversation_id at create time and only failed
-        # (and retried) at execution, so we must catch it locally.
+        # Validate everything before any side effect. Chord accepted a
+        # blank conversation_id when the task was created and only failed
+        # (and kept retrying) when it tried to run it, so a blank value has
+        # to be caught here, before the request is made.
         conversation_id = _require_non_blank("conversation_id", conversation_id)
         body = _require_non_blank("body", body)
         workspace_id = _require_non_blank("CHORD_WORKSPACE_ID", settings.CHORD_WORKSPACE_ID)
@@ -103,6 +130,8 @@ class ChordClient:
                 f"platform must be one of {', '.join(MESSAGE_PLATFORMS)}; got {platform!r}."
             )
 
+        # Times are sent in UTC with an explicit offset (isoformat on an
+        # aware datetime) so Chord can't misread them as local time.
         if scheduled_at is None:
             scheduled_at = datetime.now(timezone.utc) + timedelta(seconds=lead_seconds)
 
@@ -125,6 +154,10 @@ class ChordClient:
                 headers=ChordClient._headers(),
                 timeout=30,
             )
+        # A timeout on the POST is reported separately from other network
+        # errors because the task may still have been created on Chord's
+        # side. The probe command looks for "Outcome unknown" in this message
+        # and refuses to resend, so a retry can't produce a duplicate message.
         except requests.Timeout:
             raise ChordAPIError(
                 "POST /v1/scheduled-tasks timed out after 30s. Outcome unknown: "
@@ -148,9 +181,8 @@ class ChordClient:
     @staticmethod
     def get_task_status(task_id):
         """
-        Fetch one scheduled task by id.
-        Returns the task dict.
-        Raises ChordAPIError on a non-2xx response or network failure.
+        Fetches one scheduled task by id and returns it as a dict.
+        Raises ChordAPIError on a non-2xx response or a network failure.
         """
         try:
             response = requests.get(
@@ -177,15 +209,19 @@ class ChordClient:
     @staticmethod
     def poll_task_status(task_id, timeout_seconds=180, interval_seconds=5):
         """
-        Poll get_task_status until a terminal status or timeout.
+        Calls get_task_status every `interval_seconds` until the task reaches
+        a terminal status or `timeout_seconds` runs out.
 
-        Returns (status, task_dict, poll_error). status is "undetermined" on
-        timeout or if a poll attempt fails — callers must NOT treat a timeout
-        as license to retry or re-send; that decision belongs to the caller
-        (the probe command explicitly refuses to).
-        
-        poll_error is None on success, or a string describing the last poll
-        failure (network error, API error) when status is "undetermined".
+        Returns (status, task_dict, poll_error). status is "undetermined" when
+        we ran out of time before seeing a terminal status. An undetermined
+        result does not mean the message failed: the task may still run or
+        may already have delivered. So this method never resends anything,
+        and the probe command does not either. It prints the task id so the
+        result can be checked by hand.
+
+        poll_error is None when the last poll succeeded, or the text of the
+        last poll failure (network or API error) when status is
+        "undetermined".
         """
         if timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be positive")
@@ -205,7 +241,9 @@ class ChordClient:
                     
             except ChordAPIError as exc:
                 poll_error = str(exc)
-                # Continue polling despite transient errors, but record the last one
+                # One failed poll is usually a passing network problem, so we
+                # keep polling until the deadline and only remember the most
+                # recent error to report if we never get a terminal status.
             
             time.sleep(interval_seconds)
         
@@ -214,8 +252,10 @@ class ChordClient:
     @staticmethod
     def _safe_error_detail(response):
         """
-        Extract error detail from response without leaking secrets.
-        Truncates long responses and filters out auth-related headers.
+        Returns the response body for an error message, cut to 500
+        characters so a large HTML error page doesn't flood the terminal.
+        Only the body is used, never the request headers, so the API key
+        is not echoed into error messages.
         """
         text = response.text
         if len(text) > 500:

@@ -1,0 +1,12 @@
+{% extends "notifications/base_email.html" %}
+{% block content %}
+<p>Hello,</p>
+<p>A device matching your watch is now available.</p>
+<p>
+  <strong>{{ item_name }}</strong> ({{ item_category }})<br>
+  {{ item_specs }}<br>
+  <strong>Price:</strong> {{ price }}
+</p>
+<p>You asked us to watch for: {{ criteria }}.</p>
+<p>Watch code: {{ watch_code }}. If you no longer need alerts, <a href="{{ cancel_url }}" style="color:#2563eb;">cancel this watch</a>.</p>
+{% endblock %}
