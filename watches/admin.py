@@ -54,11 +54,13 @@ class WatchAdmin(admin.ModelAdmin):
 @admin.register(Alert)
 class AlertAdmin(admin.ModelAdmin):
     """
-    Read-only record of every alert email: its status, how many attempts it
-    took, and the provider's message id when it was sent. Adding and
-    editing are switched off because these rows are written only by the
-    matching code and the worker, and the worker decides what to retry from
-    them; a manual edit could cause a resend or hide a failure.
+    One row per alert email. Adding is switched off because matching creates
+    these rows. Editing is allowed so a stuck alert can be corrected here.
+    Setting status back to failed makes the worker retry it on its next pass.
+
+    created_at and updated_at stay read-only. The worker reads updated_at to
+    tell a send in progress from a stuck one, and that field moves on its
+    own whenever the row is saved.
     """
     list_display = (
         "watch",
@@ -71,9 +73,8 @@ class AlertAdmin(admin.ModelAdmin):
     )
     list_filter = ("status",)
     search_fields = ("watch__code", "watch__email", "provider_message_id")
+    readonly_fields = ("created_at", "updated_at")
 
     def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
+        """Matching creates alerts. A row added by hand would skip that path."""
         return False
