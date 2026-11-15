@@ -1,6 +1,10 @@
 # Slot (demo) device watch for Chord
 
-A Chord WhatsApp teammate for Slot (demo), a phone and laptop reseller with invented stock (not affiliated with Slot Systems Limited). Customers search what's in stock and set up a price or stock watch. When a matching device comes in at or below their budget, they get an email. This repo is the Django MCP server the teammate calls, plus the skill. The problem statement and role preference are in [SUBMISSION.md](SUBMISSION.md), the deployment problems are in [docs/field-notes.md](docs/field-notes.md), and the note for the business owner is [docs/go-live-note.md](docs/go-live-note.md).
+A Chord WhatsApp teammate for Slot (demo), a phone and laptop reseller with invented stock (not affiliated with Slot Systems Limited). Customers search what's in stock and set up a price or stock watch. When a matching device comes in at or below their budget, they get an email. This repo is the Django MCP server the teammate calls, plus the skill.
+
+- Problem statement and role preference are in [SUBMISSION.md](SUBMISSION.md)
+- Field notes are in [docs/field-notes.md](docs/field-notes.md)
+- Go-live note for business owner is [docs/go-live-note.md](docs/go-live-note.md).
 
 ## Live
 
