@@ -15,7 +15,7 @@ Slot (demo) is a phone and laptop reseller in Aba and Lagos that sells mostly ov
 - How to run it, skill and tool locations: [README.md](README.md)
 - Deployment field notes: [docs/field-notes.md](docs/field-notes.md)
 - Go-live note for the owner: [docs/go-live-note.md](docs/go-live-note.md)
-- 3-minute recording: (link to come)
+- 3-minute recording: https://www.loom.com/share/abdc2699c54e4a46b3d7bc1ad8bb6cec
 
 ## What stopped me and what I'd build next
 

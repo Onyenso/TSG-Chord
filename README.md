@@ -8,6 +8,7 @@ A Chord WhatsApp teammate for Slot (demo), a phone and laptop reseller with inve
 
 ## Live
 
+- Demo recording: https://www.loom.com/share/abdc2699c54e4a46b3d7bc1ad8bb6cec
 - Simulator chat: https://chat.tsglabs.dev/c/43LyxmmS87guCJtatuCpMyTr
 - MCP endpoint: https://tsg-chord-production.up.railway.app/mcp (bearer token required)
 - Admin, where stock is added and repriced: https://tsg-chord-production.up.railway.app/admin
