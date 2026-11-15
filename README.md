@@ -42,6 +42,9 @@ docker compose exec web python manage.py createsuperuser
 
 | Variable | What it's for |
 | --- | --- |
+| `DJANGO_SETTINGS_MODULE` | `config.settings.development` everywhere, Railway included. `production.py` is intentionally empty for now; everything that differs between environments comes from these env vars. |
+| `DEBUG` | `False` anywhere public, and the default if it is unset. `True` (what `.env.example` sets for local work) serves Django's debug pages and lets the app start without `MCP_AUTH_TOKEN`. |
+| `PORT` | The port uvicorn listens on (`entrypoint.sh`, default `8000`). Railway sets it itself. Keep it at `8000` locally, because `docker-compose.yml` publishes and health-checks port 8000. |
 | `SECRET_KEY` | Django secret. Also signs the cancel links in emails, so use a long random value anywhere public. |
 | `DATABASE_URL`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Postgres. Keep them in sync. |
 | `PUBLIC_BASE_URL` | The public origin. Used to build cancel links and added to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. |

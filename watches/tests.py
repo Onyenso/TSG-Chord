@@ -7,16 +7,23 @@ patches send_alert: match_stock_item otherwise starts a background thread.
 """
 from datetime import timedelta
 from decimal import Decimal
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from django.db.models import F
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 import notifications.email_backends.factory as email_factory
-from notifications.dispatch import EmailDispatcher
+from notifications.dispatch import MAX_ATTEMPTS as DISPATCH_MAX_ATTEMPTS, EmailDispatcher
 from watches.models import Alert, Category, StockItem, Watch
-from watches.services import MAX_ACTIVE_WATCHES_PER_EMAIL, MAX_ALERT_ATTEMPTS, WatchError, WatchService
+from watches.services import (
+    MAX_ACTIVE_WATCHES_PER_EMAIL,
+    MAX_ALERT_ATTEMPTS,
+    STALE_PENDING_MINUTES,
+    WatchError,
+    WatchService,
+)
 from watches.signals import match_watches_on_stock_save
 
 
@@ -279,3 +286,122 @@ class WatchServiceTests(TestCase):
             skipped.refresh_from_db()
             self.assertEqual(skipped.status, Alert.Status.FAILED)
             self.assertIsNone(skipped.sent_at)
+
+    def test_cancel_link_get_asks_first_and_says_when_a_watch_is_no_longer_active(self):
+        """
+        Opening the link only asks for confirmation and changes nothing, so
+        an email scanner that follows links can't cancel a watch. Once the
+        watch is cancelled, the same link says so instead of asking again.
+        """
+        watch = self.make_watch()
+        url = reverse("watches:cancel", args=[WatchService._make_cancel_token(watch)])
+
+        confirm = self.client.get(url)
+        self.assertEqual(confirm.status_code, 200)
+        self.assertEqual(confirm.context["state"], "confirm")
+        watch.refresh_from_db()
+        self.assertEqual(watch.status, Watch.Status.ACTIVE)
+
+        WatchService.cancel_watch(watch)
+        inactive = self.client.get(url)
+        self.assertEqual(inactive.status_code, 200)
+        self.assertEqual(inactive.context["state"], "inactive")
+        self.assertContains(inactive, "is already cancelled")
+
+    def test_search_stock_reads_category_the_way_the_agent_writes_it(self):
+        """"Laptops" means laptop, "any" means no filter, and a kind of device we don't sell is refused."""
+        laptop = self.make_item(model_name="Laptop", price=Decimal("300000"))
+        phone = self.make_item(model_name="Phone", category=Category.PHONE, price=Decimal("100000"))
+
+        self.assertEqual([item.pk for item in WatchService.search_stock(category="Laptops")], [laptop.pk])
+        self.assertEqual([item.pk for item in WatchService.search_stock(category=" any ")], [phone.pk, laptop.pk])
+        with self.assertRaises(WatchError):
+            WatchService.search_stock(category="tablet")
+
+    def test_failed_send_marks_the_alert_failed_with_the_error(self):
+        """
+        When every try fails, the alert ends FAILED with the last error
+        saved, which is what the worker looks for to retry it. The pauses
+        between tries are patched out so the test doesn't wait 6 seconds.
+        """
+        alert = Alert.objects.create(
+            watch=self.make_watch(),
+            stock_item=self.make_item(),
+            price_at_match=Decimal("500000"),
+        )
+        broken_backend = Mock()
+        broken_backend.send.side_effect = RuntimeError("Brevo is down")
+
+        with patch.object(email_factory, "_backend_instance", broken_backend), \
+                patch("notifications.dispatch.time.sleep"):
+            sent = WatchService.send_alert(alert, synchronous=True)
+
+        self.assertFalse(sent)
+        self.assertEqual(broken_backend.send.call_count, DISPATCH_MAX_ATTEMPTS)
+        alert.refresh_from_db()
+        self.assertEqual(alert.status, Alert.Status.FAILED)
+        self.assertEqual(alert.attempts, 1)
+        self.assertEqual(alert.last_error, "RuntimeError: Brevo is down")
+        self.assertIsNone(alert.sent_at)
+
+    def test_retry_resends_a_stuck_pending_alert_but_not_one_still_sending(self):
+        """
+        A PENDING alert untouched for more than STALE_PENDING_MINUTES lost
+        its thread, so the worker sends it. One updated a moment ago may
+        still be sending, so it is left alone, or the customer could get
+        the same email twice.
+        """
+        stuck = Alert.objects.create(
+            watch=self.make_watch(email="stuck@example.com"),
+            stock_item=self.make_item(model_name="Stuck"),
+            price_at_match=Decimal("500000"),
+            attempts=1,
+        )
+        sending = Alert.objects.create(
+            watch=self.make_watch(email="sending@example.com"),
+            stock_item=self.make_item(model_name="Sending"),
+            price_at_match=Decimal("500000"),
+            attempts=1,
+        )
+        # update() skips auto_now, so this is how updated_at is moved into the past.
+        long_ago = timezone.now() - timedelta(minutes=STALE_PENDING_MINUTES + 1)
+        Alert.objects.filter(pk=stuck.pk).update(updated_at=long_ago)
+
+        attempted, sent = WatchService.retry_failed_alerts()
+
+        self.assertEqual((attempted, sent), (1, 1))
+        stuck.refresh_from_db()
+        sending.refresh_from_db()
+        self.assertEqual(stuck.status, Alert.Status.SENT)
+        self.assertEqual(stuck.attempts, 2)
+        self.assertEqual(sending.status, Alert.Status.PENDING)
+        self.assertEqual(sending.attempts, 1)
+
+    def test_retry_skips_an_alert_another_worker_claimed_first(self):
+        """
+        Two workers can read the same failed alert. Here the other worker
+        claims it (bumping the attempt count) after this one has read it, so
+        this worker's claim matches no row and it sends nothing.
+        """
+        alert = Alert.objects.create(
+            watch=self.make_watch(),
+            stock_item=self.make_item(),
+            price_at_match=Decimal("500000"),
+            status=Alert.Status.FAILED,
+            attempts=1,
+        )
+        read_by_this_worker = list(WatchService._retryable_alerts())
+        Alert.objects.filter(pk=alert.pk).update(
+            status=Alert.Status.PENDING,
+            attempts=F("attempts") + 1,
+            updated_at=timezone.now(),
+        )
+
+        with patch.object(WatchService, "_retryable_alerts", return_value=read_by_this_worker), \
+                patch.object(WatchService, "_deliver_alert") as deliver:
+            attempted, sent = WatchService.retry_failed_alerts()
+
+        self.assertEqual((attempted, sent), (0, 0))
+        deliver.assert_not_called()
+        alert.refresh_from_db()
+        self.assertEqual(alert.attempts, 2)

@@ -55,7 +55,7 @@ class Command(BaseCommand):
             self.stdout.write(self._summary(result))
             connections.close_all()
             return
-        
+
         self.stdout.write("Watch worker looping. Stop with Ctrl-C.")
         while True:
             # This process can run for hours. Django normally recycles its
@@ -64,7 +64,7 @@ class Command(BaseCommand):
             # connection the database has dropped is never reused.
             close_old_connections()
             result = WatchService.run_maintenance()
-            
+
             if result["expired"] or result["retried"]:
                 self.stdout.write(self._summary(result))
             time.sleep(options['sleep'])

@@ -1,9 +1,12 @@
 """
 Shared Django settings for the Slot (demo) device-watch project.
 
-development.py imports everything from here (production.py is still
-empty). Which settings module is used is chosen by DJANGO_SETTINGS_MODULE
-in .env, which manage.py, asgi.py and wsgi.py read.
+development.py imports everything from here. production.py is
+intentionally empty for now: everything that differs between my machine
+and Railway (DEBUG, keys, the public URL) is read from the environment
+below, so both run on config.settings.development. Which settings module
+is used is chosen by DJANGO_SETTINGS_MODULE in .env, which manage.py,
+asgi.py and wsgi.py read.
 
 Values that differ between machines or are secret (email provider key,
 Chord credentials, the MCP bearer token, the public URL) are read from
@@ -21,10 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 SECRET_KEY = config("SECRET_KEY")
 
-# On for local work. Set False anywhere public: the MCP token check and the
-# debug static-file handler both follow this. Defaults to on so a checkout
-# that has not set the variable behaves as it did before.
-DEBUG = config("DEBUG", default=True, cast=bool)
+DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 

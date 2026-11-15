@@ -65,7 +65,7 @@ def search_stock(
     watch.
     """
     close_old_connections()
-    
+
     try:
         items = WatchService.search_stock(
             category=category,

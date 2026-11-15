@@ -25,6 +25,6 @@ def match_watches_on_stock_save(sender, instance, raw=False, **kwargs):
     """
     if raw:
         return
-    
+
     item_id = instance.pk
     transaction.on_commit(lambda: WatchService.match_stock_item(item_id))

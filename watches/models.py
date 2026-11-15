@@ -132,9 +132,9 @@ class Watch(models.Model):
     def save(self, *args, **kwargs):
         """
         Gives the watch a code on its first save. If the random code already
-        belongs to another watch (very unlikely) it
-        picks another. The unique constraint on `code` is the final guard if
-        two saves ever picked the same new code at the same moment.
+        belongs to another watch (very unlikely) it picks another. The unique
+        constraint on `code` is the final guard if two saves ever picked the
+        same new code at the same moment.
         """
         if not self.code:
             code = generate_watch_code()

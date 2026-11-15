@@ -77,7 +77,7 @@ class WatchService:
         link only ever works for the watch it was sent for.
 
         The token has no expiry of its own because the watch already
-        expires. Once if the watch is cancelled or expired, the link just says so.
+        expires. Once the watch is cancelled or expired, the link just says so.
         """
         return signing.dumps(watch.code, salt=WatchService.CANCEL_TOKEN_SALT)
 
@@ -112,11 +112,10 @@ class WatchService:
         nothing if it was already cancelled or expired, so callers can tell
         the customer which. The cancel link view and the cancel_watch MCP tool
         both use this, so the two ways of cancelling behave the same.
-
         """
         if watch.status != Watch.Status.ACTIVE:
             return False
-        
+
         watch.status = Watch.Status.CANCELLED
         watch.cancelled_at = timezone.now()
         watch.save(update_fields=["status", "cancelled_at"])
@@ -279,7 +278,7 @@ class WatchService:
             return EmailDispatcher.send_now(message, on_result=on_result)
         EmailDispatcher.dispatch(message, on_result=on_result)
         return None
-    
+
     # Formatting
 
     @staticmethod
@@ -547,7 +546,7 @@ class WatchService:
                 logger.warning("Confirmation email for watch %s failed: %s", watch.code, error)
 
         EmailService.send(WATCH_CONFIRMATION, watch.email, context, on_result=on_result)
-    
+
     # Worker
 
     @staticmethod

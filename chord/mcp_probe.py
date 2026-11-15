@@ -1,6 +1,6 @@
 """
-The identity probe. Kept in the repo as evidence for the README, but it is
-not mounted: config/asgi.py serves chord/mcp_server.py instead, so this
+The identity probe. Kept in the repo as evidence for the field notes
+(docs/field-notes.md), but it is not mounted: config/asgi.py serves chord/mcp_server.py instead, so this
 tool can't be called in the running app.
 
 Before writing the real tools we needed to know whether Chord tells an MCP
@@ -8,7 +8,7 @@ tool who is calling, for example a customer, phone number or conversation
 id. If it did, check_watch and cancel_watch could find a customer's
 watches without asking for anything. So this server had a single tool that
 saved every header and every piece of call metadata Chord sent into a
-ProbeLog row, and we called it from several different chats.
+ProbeLog row, and we called it from two different chats, twice each.
 
 The answer was no. Chord sent _meta as null, and the MCP session id was
 the same across different chats, so nothing told one customer apart from

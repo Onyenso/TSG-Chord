@@ -11,7 +11,7 @@ class ProbeLog(models.Model):
 
     The probe is no longer mounted, so nothing writes to this table now. The
     model is kept so the recorded rows stay available as evidence for the
-    README.
+    field notes (docs/field-notes.md).
     """
     created_at = models.DateTimeField(auto_now_add=True)
     headers = models.JSONField(default=dict)

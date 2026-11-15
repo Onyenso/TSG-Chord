@@ -11,7 +11,7 @@ theirs with the watch code plus their email, which the tools check
 themselves (see WatchService.get_watch).
 
 Why /mcp needs this at all: it is reachable on a public URL (ngrok
-locally, the deployed domain later). Without a token, anyone who found
+locally, Railway in production). Without a token, anyone who found
 that URL could call the tools directly, outside Chord, to create watches,
 make us send email through our Brevo sender, or try watch codes in bulk.
 """

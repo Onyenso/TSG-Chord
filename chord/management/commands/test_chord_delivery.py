@@ -10,7 +10,8 @@ ended FAILED (no WhatsApp connector in the workspace). DIRECT_LINE ended
 COMPLETED and the message appears in the thread's turns, but it never
 showed in the simulator. TSG confirmed scheduled messages can't reach the
 simulator, which is why customer alerts go out by email instead. The
-README section on this probe has the task ids and the full write-up.
+task ids are in the README's Probes section, and the full write-up is in
+docs/field-notes.md.
 
 The probe targets one fixed test conversation, read from the
 CHORD_TEST_CONVERSATION_ID env var. This is the only place in the
@@ -74,7 +75,7 @@ class Command(BaseCommand):
         timeout_seconds = options["timeout"]
         if timeout_seconds <= 0:
             raise CommandError("--timeout must be positive")
-        
+
         # Read straight from the environment with decouple instead of from
         # Django settings, so the project's settings never carry a
         # conversation id.
@@ -88,7 +89,7 @@ class Command(BaseCommand):
             # accepts at creation and then fails on later.
             raise CommandError("CHORD_TEST_CONVERSATION_ID is set but blank; refusing to continue.")
         conversation_id = conversation_id.strip()
-        
+
         body = options["body"]
         platform = options["platform"]
 

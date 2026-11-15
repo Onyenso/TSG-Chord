@@ -20,10 +20,9 @@ both platforms Chord offers for MESSAGE tasks:
 TSG (Emmanuel) confirmed that scheduled messages can't reach the
 simulator. So customer alerts are sent by email through Brevo instead
 (see the notifications app), and ChordClient is deliberately not wired
-into the watch flow. There is no feature flag that switches it back on:
-nothing in watches/ or notifications/ imports this module. The README
-section on the Chord delivery probe (test_chord_delivery) has the full
-write-up.
+into the watch flow: nothing in watches/ or notifications/ imports this
+module. The task ids are listed in the README's Probes section, and the
+full write-up is in docs/field-notes.md.
 
 The API key, base URL, workspace id and teammate id are read from Django
 settings because they are the same for the whole deployment. The
@@ -124,7 +123,7 @@ class ChordClient:
         workspace_id = _require_non_blank("CHORD_WORKSPACE_ID", settings.CHORD_WORKSPACE_ID)
         teammate_id = _require_non_blank("CHORD_TEAMMATE_ID", settings.CHORD_TEAMMATE_ID)
         _require_non_blank("CHORD_API_KEY", settings.CHORD_API_KEY)
-        
+
         if platform not in MESSAGE_PLATFORMS:
             raise ChordAPIError(
                 f"platform must be one of {', '.join(MESSAGE_PLATFORMS)}; got {platform!r}."
@@ -146,7 +145,7 @@ class ChordClient:
                 "body": body,
             },
         }
-        
+
         try:
             response = requests.post(
                 f"{settings.CHORD_API_BASE_URL}/v1/scheduled-tasks",
@@ -166,13 +165,13 @@ class ChordClient:
             )
         except requests.RequestException as exc:
             raise ChordAPIError(f"Network error during scheduled-task creation: {exc}")
-        
+
         if not response.ok:
             error_detail = ChordClient._safe_error_detail(response)
             raise ChordAPIError(
                 f"Chord scheduled-task creation failed ({response.status_code}): {error_detail}"
             )
-        
+
         try:
             return response.json()
         except ValueError as exc:
@@ -194,13 +193,13 @@ class ChordClient:
             raise ChordAPIError(f"GET /v1/scheduled-tasks/{task_id} timed out after 10s")
         except requests.RequestException as exc:
             raise ChordAPIError(f"Network error fetching task status: {exc}")
-        
+
         if not response.ok:
             error_detail = ChordClient._safe_error_detail(response)
             raise ChordAPIError(
                 f"Chord task status fetch failed ({response.status_code}): {error_detail}"
             )
-        
+
         try:
             return response.json()
         except ValueError as exc:
@@ -225,28 +224,28 @@ class ChordClient:
         """
         if timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be positive")
-        
+
         deadline = time.monotonic() + timeout_seconds
         last_task = None
         poll_error = None
-        
+
         while time.monotonic() < deadline:
             try:
                 last_task = ChordClient.get_task_status(task_id)
                 poll_error = None
-                
+
                 status = last_task.get("status")
                 if status in TERMINAL_TASK_STATUSES:
                     return status, last_task, None
-                    
+
             except ChordAPIError as exc:
                 poll_error = str(exc)
                 # One failed poll is usually a passing network problem, so we
                 # keep polling until the deadline and only remember the most
                 # recent error to report if we never get a terminal status.
-            
+
             time.sleep(interval_seconds)
-        
+
         return "undetermined", last_task, poll_error
 
     @staticmethod

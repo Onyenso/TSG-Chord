@@ -11,8 +11,8 @@ ASGI (Starlette) app. This file builds one ASGI app that serves both:
     Chord calls: search_stock, create_watch, check_watch, cancel_watch).
   - Every other path (admin, the cancel links in emails) goes to Django.
 
-Then it wraps that app in the bearer token check for /mcp and, in DEBUG,
-in a static file handler.
+Then it wraps that app in the bearer token check for /mcp and in a
+static file handler for the admin's CSS and JS.
 """
 
 import os
@@ -61,5 +61,16 @@ elif not settings.DEBUG:
     raise ImproperlyConfigured("MCP_AUTH_TOKEN must be set outside DEBUG.")
 
 
-if settings.DEBUG:
-    application = ASGIStaticFilesHandler(application)
+# Serves the admin's CSS and JS. Django only serves static files itself
+# while DEBUG is on, so without this the admin loses all its styling on
+# Railway, where DEBUG is off. There is no whitenoise or collectstatic step
+# in this project: ASGIStaticFilesHandler finds the files in each app's
+# static folder and serves them from this process, which is fine at demo
+# scale (a few staff using the admin). A real deploy would run collectstatic
+# and serve them through whitenoise or a CDN instead.
+#
+# It wraps the token check rather than sitting inside it, so a /static/
+# request is answered here and never reaches BearerTokenMiddleware. That
+# changes nothing for /mcp: the handler passes every non-static path,
+# including /mcp and lifespan events, straight through to the app below.
+application = ASGIStaticFilesHandler(application)

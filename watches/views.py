@@ -18,7 +18,7 @@ def cancel_watch_view(request, token):
 
     if watch is None:
         return render(request, "watches/cancel_watch.html", {"state": "invalid"}, status=404)
-    
+
     if request.method == "POST":
         WatchService.cancel_watch(watch)
         return render(request, "watches/cancel_watch.html", {"state": "cancelled", "watch": watch})
