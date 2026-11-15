@@ -21,7 +21,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 SECRET_KEY = config("SECRET_KEY")
 
-DEBUG = True
+# On for local work. Set False anywhere public: the MCP token check and the
+# debug static-file handler both follow this. Defaults to on so a checkout
+# that has not set the variable behaves as it did before.
+DEBUG = config("DEBUG", default=True, cast=bool)
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 
